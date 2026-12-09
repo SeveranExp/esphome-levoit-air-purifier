@@ -145,8 +145,8 @@ Frame layout (`115200 8N1`): `[0xA5] [type: 0x22=send, 0x12=ack, 0x52=err] [seq]
    esptool --port <PORT> write_flash 0x0 .esphome/build/levoit-core400s/build/firmware.factory.bin
    ```
 4. Power-cycle without `IO0` grounded, confirm Wi-Fi comes up, reassemble, and use OTA from there on.
+5. Pictures and relevant information: [link]([https://community.openhab.org/t/levoit-air-purifiers-killing-the-vesync-app-and-going-local/160037?u=pedro_liberal])
 
-Pictures and more information: [Link]([https://github.com/SeveranExp](https://community.openhab.org/t/levoit-air-purifiers-killing-the-vesync-app-and-going-local/160037?u=pedro_liberal))
 ---
 
 ## Credits & License
