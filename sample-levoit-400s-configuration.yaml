@@ -35,6 +35,7 @@ api:
 
 ota:
   - platform: esphome
+    encryption: 
 
 wifi:
   min_auth_mode: WPA2
