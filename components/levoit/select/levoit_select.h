@@ -1,25 +1,26 @@
 #pragma once
 
-#include "esphome/core/component.h"
-#include "esphome/components/levoit/levoit.h"
-#include "esphome/components/select/select.h"
+#include <string>
 
-#include <vector>
+#include "esphome/core/component.h"
+#include "esphome/components/select/select.h"
+#include "esphome/components/levoit/levoit.h"
 
 namespace esphome {
 namespace levoit {
 
-enum LevoitSelectPurpose: uint8_t {
-  PURIFIER_FAN_MODE,
-  PURIFIER_AUTO_MODE,
-  PURIFIER_NIGHTLIGHT_MODE,
+enum class LevoitSelectPurpose : uint8_t {
+  FAN_MODE,
+  AUTO_MODE,
 };
 
 class LevoitSelect : public select::Select, public Component {
  public:
-  LevoitSelect(Levoit *parent, LevoitSelectPurpose purpose) : parent_(parent), purpose_(purpose) {};
-  void setup() override;
+  LevoitSelect(Levoit *parent, LevoitSelectPurpose purpose) : parent_(parent), purpose_(purpose) {}
   void dump_config() override;
+
+  void publish_fan_mode(FanMode mode);
+  void publish_auto_mode(AutoMode mode);
 
  protected:
   void control(const std::string &value) override;

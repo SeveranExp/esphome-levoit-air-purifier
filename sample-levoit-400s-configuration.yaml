@@ -1,0 +1,144 @@
+esphome:
+  name: "levoit-core400s"
+  friendly_name: "Levoit Core 400S"
+
+esp32:
+  board: esp32dev
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+    advanced:
+      flash_chip: generic
+    sdkconfig_options:
+      # Mandatory: stock Levoit Core 400S PCB uses a single-core ESP32-SOLO-1
+      CONFIG_FREERTOS_UNICORE: y
+
+external_components:
+  - source: github://SeveranExp/esphome-levoit-air-purifier
+    components: [levoit]
+  # Or for a local my_components folder:
+  # - source:
+  #     type: local
+  #     path: my_components
+  #   components: [levoit]
+
+logger:
+  # Disable UART0 serial output on the sealed PCB; network logging stays active
+  baud_rate: 0
+  level: INFO
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+  # Keep 0s so Home Assistant / openHAB maintenance restarts don't reboot the purifier
+  reboot_timeout: 0s
+
+ota:
+  - platform: esphome
+
+wifi:
+  min_auth_mode: WPA2
+  power_save_mode: none
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+  # Recommended on a sealed appliance in case Wi-Fi credentials ever change
+  ap:
+    ssid: "Levoit-Core400S-Fallback"
+    password: !secret wifi_fallback_password
+
+captive_portal:
+
+uart:
+  tx_pin: GPIO17
+  rx_pin: GPIO16
+  baud_rate: 115200
+  rx_buffer_size: 256
+
+levoit:
+  id: levoit1
+  model: core400s
+  pm25_hold_on_standby: true
+  allow_panel_filter_reset: true
+  # filter_min_lifetime_hours: 4380   # 6 months (default)
+  # filter_max_lifetime_hours: 8760   # 12 months (default)
+  # filter_initial_runtime_hours: 0   # Used only on first boot when no NVS state exists
+
+fan:
+  - platform: levoit
+    name: "Levoit Purifier"
+
+sensor:
+  - platform: uptime
+    name: "Uptime"
+
+  - platform: wifi_signal
+    name: "WiFi Signal"
+    update_interval: 60s
+
+  - platform: levoit
+    pm_2_5:
+      name: "PM2.5"
+    air_quality:
+      name: "Air Quality Index"
+    fan_speed:
+      name: "Fan Speed"
+    timer_remaining:
+      name: "Timer Remaining"
+    filter_life:
+      name: "Filter Life"
+    filter_runtime:
+      name: "Filter Runtime"
+
+binary_sensor:
+  - platform: levoit
+    pm25_sensor_active:
+      name: "PM2.5 Sensor Active"
+    pm25_sensor_error:
+      name: "PM2.5 Sensor Error"
+    filter_low:
+      name: "Filter Low"
+    # Optional diagnostics:
+    # filter_led:
+    #   name: "Filter LED"
+    # display_lit:
+    #   name: "Display Lit"
+    # mcu_connected:
+    #   name: "MCU Connected"
+
+text_sensor:
+  - platform: levoit
+    air_quality_text:
+      name: "Air Quality"
+    mcu_version:
+      name: "MCU Version"
+
+switch:
+  - platform: levoit
+    display_on:
+      name: "Display On"
+    display_lock:
+      name: "Display Lock"
+    # Optional standalone power switch (redundant with the fan entity):
+    # power:
+    #   name: "Master Power"
+
+select:
+  - platform: levoit
+    auto_mode:
+      name: "Auto Mode"
+    # Optional standalone mode select (redundant with fan presets):
+    # fan_mode:
+    #   name: "Fan Mode"
+
+number:
+  - platform: levoit
+    room_size:
+      name: "Auto Mode Room Size"
+    timer:
+      name: "Off Timer"
+
+button:
+  - platform: levoit
+    filter_reset:
+      name: "Filter Reset"

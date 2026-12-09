@@ -1,25 +1,21 @@
-#include "esphome/core/log.h"
 #include "levoit_button.h"
+
+#include "esphome/core/log.h"
 
 namespace esphome {
 namespace levoit {
 
 static const char *const TAG = "levoit.button";
 
-void LevoitButton::setup() { }
+void LevoitButton::dump_config() { LOG_BUTTON("", "Levoit Button", this); }
 
 void LevoitButton::press_action() {
-  ESP_LOGV(TAG, "Setting button purposecode %u: Pressed", (uint8_t) this->purpose_);
   switch (this->purpose_) {
-    case FILTER_RESET:
-      this->parent_->set_request_state(static_cast<uint32_t>(LevoitState::FILTER_RESET), 0);
+    case LevoitButtonPurpose::FILTER_RESET:
+      ESP_LOGI(TAG, "Sending Filter Reset command");
+      this->parent_->reset_filter();
       break;
   }
-}
-
-void LevoitButton::dump_config() {
-  LOG_BUTTON("", "Levoit Button", this);
-  ESP_LOGCONFIG(TAG, "  Button purposecode: %u", (uint8_t) this->purpose_);
 }
 
 }  // namespace levoit

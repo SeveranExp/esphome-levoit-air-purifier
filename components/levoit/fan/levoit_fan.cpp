@@ -1,5 +1,8 @@
-#include "esphome/core/log.h"
 #include "levoit_fan.h"
+
+#include <cstring>
+
+#include "esphome/core/log.h"
 
 namespace esphome {
 namespace levoit {
@@ -7,156 +10,97 @@ namespace levoit {
 static const char *const TAG = "levoit.fan";
 
 void LevoitFan::setup() {
-  uint32_t listenMask = this->parent_->fanChangeMask;
-
-  listenMask |= static_cast<uint32_t>(LevoitState::POWER) |
-                static_cast<uint32_t>(LevoitState::FAN_MANUAL) |
-                static_cast<uint32_t>(LevoitState::FAN_SLEEP) |
-                static_cast<uint32_t>(LevoitState::FAN_AUTO);
-
-  this->parent_->register_state_listener(listenMask,
-    [this](uint32_t currentBits) {
-      this->state = (currentBits & static_cast<uint32_t>(LevoitState::POWER));
-
-      if (!this->state || currentBits & static_cast<uint32_t>(LevoitState::FAN_MANUAL))
-      {
-        this->set_preset_mode_("Manual");
-        uint8_t newSpeed = 0;
-
-        if (currentBits & static_cast<uint32_t>(LevoitState::FAN_SPEED1))
-          newSpeed = 1;
-        else if (currentBits & static_cast<uint32_t>(LevoitState::FAN_SPEED2))
-          newSpeed = 2;
-        else if (currentBits & static_cast<uint32_t>(LevoitState::FAN_SPEED3))
-          newSpeed = 3;
-        else if (currentBits & static_cast<uint32_t>(LevoitState::FAN_SPEED4))
-          newSpeed = 4;
-        
-        this->speed = newSpeed;
-      }
-      else if (currentBits & static_cast<uint32_t>(LevoitState::FAN_AUTO))
-      {
-        this->set_preset_mode_("Auto");
-        this->speed = 0;
-      }
-      else if (currentBits & static_cast<uint32_t>(LevoitState::FAN_SLEEP))
-      {
-        this->set_preset_mode_("Sleep");
-        this->speed = 0;
-      }
-      else
-      {
-        ESP_LOGW(TAG, "Fan preset mode not set: %lu", currentBits);
-      }
-
-      this->publish_state();
-    }
-  );
-
-  // Construct traits
-  switch (this->parent_->device_model_) {
-    case LevoitDeviceModel::CORE_600S:
-    case LevoitDeviceModel::CORE_400S:
-      this->traits_ = fan::FanTraits(false, true, false, 4);
-#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 4, 0)
-      this->set_supported_preset_modes({"Manual", "Sleep", "Auto"});
-#else
-      this->set_supported_preset_modes({"Manual", "Sleep", "Auto"});
-#endif
-      break;
-    case LevoitDeviceModel::CORE_300S:
-      this->traits_ = fan::FanTraits(false, true, false, 3);
-#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 4, 0)
-      this->set_supported_preset_modes({"Manual", "Sleep", "Auto"});
-#else
-      this->set_supported_preset_modes({"Manual", "Sleep", "Auto"});
-#endif
-      break;
-    case LevoitDeviceModel::CORE_200S:
-    default:
-      this->traits_ = fan::FanTraits(false, true, false, 3);
-#if ESPHOME_VERSION_CODE >= VERSION_CODE(2026, 4, 0)
-      this->set_supported_preset_modes({"Manual", "Sleep"});
-#else
-      this->set_supported_preset_modes({"Manual", "Sleep"});
-#endif
-      break;
-  }
+  this->traits_ = fan::FanTraits(false, true, false, 4);
+  this->set_supported_preset_modes({"Manual", "Sleep", "Auto"});
+  this->wire_preset_modes_(this->traits_);
 }
-
 
 void LevoitFan::dump_config() { LOG_FAN("", "Levoit Fan", this); }
 
+void LevoitFan::sync_from_status(const Core400SStatus &status) {
+  const char *target_preset = "Manual";
+  int target_speed = 0;
+
+  switch (status.fan_mode) {
+    case FanMode::MANUAL:
+      target_preset = "Manual";
+      if (status.power) {
+        target_speed = (status.actual_fan_speed >= 1 && status.actual_fan_speed <= 4) ? status.actual_fan_speed
+                                                                                      : status.manual_fan_speed;
+      } else {
+        // Keep remembered manual speed while off so turning ON without speed/preset resumes cleanly
+        target_speed = status.manual_fan_speed;
+      }
+      break;
+    case FanMode::AUTO:
+      target_preset = "Auto";
+      target_speed = status.power ? status.actual_fan_speed : 0;
+      break;
+    case FanMode::SLEEP:
+      target_preset = "Sleep";
+      target_speed = 0;
+      break;
+  }
+
+  const bool preset_changed = this->set_preset_mode_(target_preset);
+  if (!this->has_synced_ || this->state != status.power || this->speed != target_speed || preset_changed) {
+    this->state = status.power;
+    this->speed = target_speed;
+    this->has_synced_ = true;
+    this->publish_state();
+  }
+}
+
 void LevoitFan::control(const fan::FanCall &call) {
-  uint32_t onMask = 0;
-  uint32_t offMask = 0;
+  if (call.get_state().has_value() && !(*call.get_state())) {
+    ESP_LOGD(TAG, "Turning fan OFF");
+    this->parent_->set_power(false);
+    return;
+  }
 
-  if (call.get_state().has_value()) {
-    bool newPowerState = *call.get_state();
-    ESP_LOGV(TAG, "Setting fan power = %s", ONOFF(newPowerState));
-    
-    if (newPowerState) {
-      onMask |= static_cast<uint32_t>(LevoitState::POWER) | static_cast<uint32_t>(LevoitState::FAN_MANUAL);
-    } else {
-      offMask |= static_cast<uint32_t>(LevoitState::POWER);
+  if (call.get_speed().has_value() && *call.get_speed() == 0) {
+    ESP_LOGD(TAG, "Fan speed 0 -> turning fan OFF");
+    this->parent_->set_power(false);
+    return;
+  }
+
+  const bool currently_off = !this->parent_->has_status() || !this->parent_->status().power;
+
+  if (call.has_preset_mode()) {
+    const char *mode = call.get_preset_mode();
+    ESP_LOGD(TAG, "Setting fan preset mode = %s", mode);
+    if (currently_off) {
+      this->parent_->set_power(true);
     }
-
+    if (std::strcmp(mode, "Manual") == 0) {
+      if (call.get_speed().has_value()) {
+        this->parent_->set_fan_speed(static_cast<uint8_t>(*call.get_speed()));
+      } else {
+        this->parent_->set_fan_mode(FanMode::MANUAL);
+      }
+    } else if (std::strcmp(mode, "Auto") == 0) {
+      this->parent_->set_fan_mode(FanMode::AUTO);
+    } else if (std::strcmp(mode, "Sleep") == 0) {
+      this->parent_->set_fan_mode(FanMode::SLEEP);
+    }
+    return;
   }
 
   if (call.get_speed().has_value()) {
-    uint8_t targetSpeed = *call.get_speed();
-    ESP_LOGV(TAG, "Setting fan speed = %d", targetSpeed);
-
-    switch (targetSpeed) {
-      case 0:
-        // send power off
-        offMask |= static_cast<uint32_t>(LevoitState::POWER);
-        break;
-      case 1:
-        onMask |= static_cast<uint32_t>(LevoitState::FAN_SPEED1) | static_cast<uint32_t>(LevoitState::FAN_MANUAL);
-        offMask |= static_cast<uint32_t>(LevoitState::FAN_SPEED2) | static_cast<uint32_t>(LevoitState::FAN_SPEED3) |
-                   static_cast<uint32_t>(LevoitState::FAN_SPEED4);
-        break;
-      case 2:
-        onMask |= static_cast<uint32_t>(LevoitState::FAN_SPEED2) | static_cast<uint32_t>(LevoitState::FAN_MANUAL);
-        offMask |= static_cast<uint32_t>(LevoitState::FAN_SPEED1) | static_cast<uint32_t>(LevoitState::FAN_SPEED3) |
-                   static_cast<uint32_t>(LevoitState::FAN_SPEED4);
-        break;
-      case 3:
-        onMask |= static_cast<uint32_t>(LevoitState::FAN_SPEED3) | static_cast<uint32_t>(LevoitState::FAN_MANUAL);
-        offMask |= static_cast<uint32_t>(LevoitState::FAN_SPEED1) | static_cast<uint32_t>(LevoitState::FAN_SPEED2) |
-                   static_cast<uint32_t>(LevoitState::FAN_SPEED4);
-        break;
-      case 4:
-        onMask |= static_cast<uint32_t>(LevoitState::FAN_SPEED4) | static_cast<uint32_t>(LevoitState::FAN_MANUAL);
-        offMask |= static_cast<uint32_t>(LevoitState::FAN_SPEED1) | static_cast<uint32_t>(LevoitState::FAN_SPEED2) |
-                   static_cast<uint32_t>(LevoitState::FAN_SPEED3);
-        break;
+    const uint8_t target_speed = static_cast<uint8_t>(*call.get_speed());
+    ESP_LOGD(TAG, "Setting fan manual speed = %u", target_speed);
+    if (currently_off) {
+      this->parent_->set_power(true);
     }
+    this->parent_->set_fan_speed(target_speed);
+    return;
   }
 
-  if (call.has_preset_mode()) {
-    std::string mode = call.get_preset_mode();
-    ESP_LOGV(TAG, "Setting fan mode = %s", mode.c_str());
-    if (mode == "Manual") {
-      onMask |= static_cast<uint32_t>(LevoitState::FAN_MANUAL) + static_cast<uint32_t>(LevoitState::POWER);
-      offMask |= static_cast<uint32_t>(LevoitState::FAN_AUTO) + static_cast<uint32_t>(LevoitState::FAN_SLEEP);
-    } else if (mode == "Auto") {
-      onMask |= static_cast<uint32_t>(LevoitState::FAN_AUTO) + static_cast<uint32_t>(LevoitState::POWER);
-      offMask |= static_cast<uint32_t>(LevoitState::FAN_MANUAL) + static_cast<uint32_t>(LevoitState::FAN_SLEEP);
-    } else if (mode == "Sleep") {
-      onMask |= static_cast<uint32_t>(LevoitState::FAN_SLEEP) + static_cast<uint32_t>(LevoitState::POWER);
-      offMask |= static_cast<uint32_t>(LevoitState::FAN_MANUAL) + static_cast<uint32_t>(LevoitState::FAN_AUTO);
-    }
+  if (call.get_state().has_value() && *call.get_state()) {
+    // Power ON only: let the Core 400S MCU resume its previous mode and speed
+    ESP_LOGD(TAG, "Turning fan ON (resuming previous mode)");
+    this->parent_->set_power(true);
   }
-
-  if (onMask || offMask) {
-    // when going from off to fan speed, don't send on
-    if (onMask & static_cast<uint32_t>(LevoitState::POWER) && onMask & this->parent_->fanChangeMask)
-      onMask &= ~static_cast<uint32_t>(LevoitState::POWER);
-    this->parent_->set_request_state(onMask, offMask);
-  }
-    
 }
 
 }  // namespace levoit
