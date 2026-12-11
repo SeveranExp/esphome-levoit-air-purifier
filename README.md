@@ -89,7 +89,7 @@ Every entity is optional — include only what you want exposed:
 
 | Platform | Key | Values / Unit | Description |
 |---|---|---|---|
-| `fan` | *(platform)* | Speed `1..4`, Presets `Manual`, `Sleep`, `Auto` | Primary power, speed, and mode control (resumes previous mode on power-on). Note: fan `speed_level` cannot be `0` (ESPHome clamps it to 1); use the `fan_speed` number for `0` = off. |
+| `fan` | *(platform)* | Presets `Manual`, `Sleep`, `Auto` | Power and mode control (resumes previous mode on power-on). Speed is set via the `fan_speed` number (`0` = off, `1..4`). |
 | `sensor` | `pm_2_5` | `µg/m³` | Particulate concentration (holds last valid reading while laser sleeps in standby). |
 | `text_sensor` | `air_quality_text` | `Very Good` / `Good` / `Moderate` / `Bad` | Human-readable air quality tier (held in standby). |
 | `sensor` | `air_quality` | `1..4` | Numeric air quality tier (`1` = Very Good .. `4` = Bad). |
@@ -120,7 +120,7 @@ Every entity is optional — include only what you want exposed:
 If you use the **openHAB ESPHome binding**:
 - **Set explicit Item `Unit` metadata:** openHAB defaults `Number:Time` items to seconds (`s`), which will convert a `60` stepper press into `60 s = 1 min`. Set **Metadata → Unit** to **`min`** on `Off Timer`, **`h`** on `Filter Runtime`, and **`m²`** on `Auto Mode Room Size` (`Number:Area`).
 - **Sliders:** Set `releaseOnly: true` on `oh-slider` widgets so dragging sends one final command on release.
-- **Fan speed as a 0..4 stepper:** use the `Fan Speed` **Number** entity (`fan_speed`, 0..4, step 1) — in MainUI it renders as a stepper with `0` = off, `1..4` = Low..Turbo, and it always shows the current speed. Do not use the fan's `speed_level` channel for off: ESPHome clamps fan speed to 1..4, so `0` sent there is ignored. Setting a speed while in Auto/Sleep automatically switches the unit to Manual first.
+- **Fan speed as a 0..4 stepper:** use the `Fan Speed` **Number** entity (`fan_speed`, 0..4, step 1) — in MainUI it renders as a stepper with `0` = off, `1..4` = Low..Turbo, and it always shows the current speed. The fan entity deliberately has no `speed_level` channel (ESPHome clamps fan speed to 1..4, so `0` can never turn the unit off there). Setting a speed while in Auto/Sleep automatically switches the unit to Manual first.
 
 ---
 

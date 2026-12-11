@@ -10,7 +10,9 @@ namespace levoit {
 static const char *const TAG = "levoit.fan";
 
 void LevoitFan::setup() {
-  this->traits_ = fan::FanTraits(false, true, false, 4);
+  // No speed support on the fan entity: speed is exposed solely via the fan_speed number
+  // (0..4, 0 = off), because ESPHome clamps fan speed_level to >= 1 and openHAB types it as a dimmer.
+  this->traits_ = fan::FanTraits(false, false, false, 4);
   this->set_supported_preset_modes({"Manual", "Sleep", "Auto"});
   this->wire_preset_modes_(this->traits_);
 }

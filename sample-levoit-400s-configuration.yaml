@@ -66,7 +66,7 @@ levoit:
   # filter_initial_runtime_hours: 0   # Used only on first boot when no NVS state exists
 
 fan:
-  # Single speed control: speed 1..4 (0 = off) plus Manual/Sleep/Auto presets.
+  # On/off + Manual/Sleep/Auto presets. Speed (0..4, 0 = off) is the fan_speed number below.
   - platform: levoit
     name: "Levoit Purifier"
 
