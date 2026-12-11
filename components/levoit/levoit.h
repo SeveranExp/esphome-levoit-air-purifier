@@ -100,6 +100,7 @@ class Levoit : public Component, public uart::UARTDevice {
 #ifdef USE_NUMBER
   void set_room_size_number(LevoitNumber *num) { this->room_size_number_ = num; }
   void set_timer_number(LevoitNumber *num) { this->timer_number_ = num; }
+  void set_fan_speed_number(LevoitNumber *num) { this->fan_speed_number_ = num; }
 #endif
 
 #ifdef USE_SENSOR
@@ -292,6 +293,8 @@ class Levoit : public Component, public uart::UARTDevice {
   bool has_published_room_size_{false};
   uint32_t timer_remaining_sec_{0};
   bool has_published_timer_{false};
+  bool has_published_fan_speed_number_{false};
+  float last_published_fan_speed_number_{-1.0f};
   uint16_t last_published_timer_rem_min_{0xFFFF};
   uint16_t last_published_timer_init_min_{0xFFFF};
 
@@ -329,6 +332,7 @@ class Levoit : public Component, public uart::UARTDevice {
 #ifdef USE_NUMBER
   LevoitNumber *room_size_number_{nullptr};
   LevoitNumber *timer_number_{nullptr};
+  LevoitNumber *fan_speed_number_{nullptr};
 #endif
 
 #ifdef USE_SENSOR

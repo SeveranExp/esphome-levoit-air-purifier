@@ -10,6 +10,7 @@ namespace levoit {
 enum class LevoitNumberPurpose : uint8_t {
   ROOM_SIZE,
   TIMER,
+  FAN_SPEED,
 };
 
 class LevoitNumber : public number::Number, public Component {

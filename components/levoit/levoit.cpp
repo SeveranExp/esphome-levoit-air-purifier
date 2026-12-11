@@ -692,6 +692,18 @@ void Levoit::handle_status_payload_(const uint8_t *payload, size_t len) {
   }
 #endif
 
+  // --- Fan Speed Number (0 = off, otherwise current running speed) ---
+#ifdef USE_NUMBER
+  if (this->fan_speed_number_ != nullptr) {
+    const float speed = next.power ? static_cast<float>(next.actual_fan_speed) : 0.0f;
+    if (!this->has_published_fan_speed_number_ || speed != this->last_published_fan_speed_number_) {
+      this->last_published_fan_speed_number_ = speed;
+      this->has_published_fan_speed_number_ = true;
+      this->fan_speed_number_->publish_state(speed);
+    }
+  }
+#endif
+
   // --- Fan Entity ---
 #ifdef USE_FAN
   if (this->fan_ != nullptr) {

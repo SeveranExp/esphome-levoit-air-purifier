@@ -135,6 +135,9 @@ number:
   - platform: levoit
     room_size:
       name: "Auto Mode Room Size"
+    fan_speed:
+      # 0 = off, 1..4 = Low..Turbo (switches to Manual automatically). Shows the current speed.
+      name: "Fan Speed"
     timer:
       name: "Off Timer"
 
