@@ -53,13 +53,13 @@ void LevoitFan::sync_from_status(const Core400SStatus &status) {
 
 void LevoitFan::control(const fan::FanCall &call) {
   if (call.get_state().has_value() && !(*call.get_state())) {
-    ESP_LOGD(TAG, "Turning fan OFF");
+    ESP_LOGI(TAG, "Turning fan OFF");
     this->parent_->set_power(false);
     return;
   }
 
   if (call.get_speed().has_value() && *call.get_speed() == 0) {
-    ESP_LOGD(TAG, "Fan speed 0 -> turning fan OFF");
+    ESP_LOGI(TAG, "Fan speed 0 -> turning fan OFF (speed_level=0)");
     this->parent_->set_power(false);
     return;
   }
@@ -87,7 +87,7 @@ void LevoitFan::control(const fan::FanCall &call) {
 
   if (call.get_speed().has_value()) {
     const uint8_t target_speed = static_cast<uint8_t>(*call.get_speed());
-    ESP_LOGD(TAG, "Setting fan manual speed = %u", target_speed);
+    ESP_LOGI(TAG, "Setting fan manual speed = %u", target_speed);
     if (currently_off) {
       this->parent_->set_power(true);
     }
@@ -102,7 +102,7 @@ void LevoitFan::control(const fan::FanCall &call) {
 
   if (call.get_state().has_value() && *call.get_state()) {
     // Power ON only: let the Core 400S MCU resume its previous mode and speed
-    ESP_LOGD(TAG, "Turning fan ON (resuming previous mode)");
+    ESP_LOGI(TAG, "Turning fan ON (resuming previous mode)");
     this->parent_->set_power(true);
   }
 }

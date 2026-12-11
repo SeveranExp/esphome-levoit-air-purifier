@@ -105,6 +105,7 @@ float Levoit::decode_room_size_m2(uint16_t raw) {
 // --- Public control commands ---
 
 void Levoit::set_power(bool on) {
+  ESP_LOGI(TAG, "Power -> %s", ONOFF(on));
   const uint8_t payload[2] = {0x00, static_cast<uint8_t>(on ? 0x01 : 0x00)};
   this->enqueue_command_(CMD_SET_POWER, payload, sizeof(payload));
 }

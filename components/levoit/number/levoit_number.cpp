@@ -21,11 +21,11 @@ void LevoitNumber::control(float value) {
       const float clamped = value < 0.0f ? 0.0f : (value > 4.0f ? 4.0f : value);
       const uint8_t speed = static_cast<uint8_t>(lroundf(clamped));
       if (speed == 0) {
-        ESP_LOGD(TAG, "Fan speed 0 -> turning purifier OFF");
+        ESP_LOGI(TAG, "Fan speed 0 -> turning purifier OFF");
         this->parent_->set_power(false);
         break;
       }
-      ESP_LOGD(TAG, "Setting fan speed = %u", speed);
+      ESP_LOGI(TAG, "Setting fan speed = %u", speed);
       if (!this->parent_->has_status() || !this->parent_->status().power) {
         this->parent_->set_power(true);
       }
