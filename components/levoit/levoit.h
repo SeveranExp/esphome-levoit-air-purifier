@@ -105,7 +105,6 @@ class Levoit : public Component, public uart::UARTDevice {
 #ifdef USE_SENSOR
   void set_pm25_sensor(sensor::Sensor *s) { this->pm25_sensor_ = s; }
   void set_air_quality_sensor(sensor::Sensor *s) { this->air_quality_sensor_ = s; }
-  void set_fan_speed_sensor(sensor::Sensor *s) { this->fan_speed_sensor_ = s; }
   void set_timer_remaining_sensor(sensor::Sensor *s) { this->timer_remaining_sensor_ = s; }
   void set_filter_life_sensor(sensor::Sensor *s) { this->filter_life_sensor_ = s; }
   void set_filter_runtime_sensor(sensor::Sensor *s) { this->filter_runtime_sensor_ = s; }
@@ -283,8 +282,6 @@ class Levoit : public Component, public uart::UARTDevice {
   uint8_t last_published_aqi_text_{0};
   bool has_published_display_lit_{false};
   bool last_published_display_lit_{false};
-  bool has_published_fan_speed_{false};
-  uint8_t last_published_fan_speed_{0xFF};
   bool has_published_pm25_active_{false};
   bool last_published_pm25_active_{false};
   bool has_published_pm25_error_{false};
@@ -337,7 +334,6 @@ class Levoit : public Component, public uart::UARTDevice {
 #ifdef USE_SENSOR
   sensor::Sensor *pm25_sensor_{nullptr};
   sensor::Sensor *air_quality_sensor_{nullptr};
-  sensor::Sensor *fan_speed_sensor_{nullptr};
   sensor::Sensor *timer_remaining_sensor_{nullptr};
   sensor::Sensor *filter_life_sensor_{nullptr};
   sensor::Sensor *filter_runtime_sensor_{nullptr};

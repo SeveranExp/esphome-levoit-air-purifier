@@ -103,7 +103,6 @@ Every entity is optional — include only what you want exposed:
 | `button` | `filter_reset` | Action | Resets filter life to `100% / 0.0 h` and clears the panel Check Filter LED. |
 | `number` | `timer` | `0..720 min` | Hardware auto-off timer setpoint (`0` cancels). |
 | `sensor` | `timer_remaining` | `min` | Live countdown while the hardware off-timer is running. |
-| `sensor` | `fan_speed` | `0..4` | **Read-only diagnostic** — actual running motor speed (`0` when Off, in Sleep, or Auto-idle). Control speed via the `fan` entity, not here. |
 | `binary_sensor` | `pm25_sensor_active` | Running | `ON` while the laser sensor is actively sampling, `OFF` in standby/warmup. |
 | `binary_sensor` | `pm25_sensor_error` | Problem | `ON` if the MCU reports a sensor fault. |
 | `binary_sensor` | `display_lit` | Light | `ON` only when panel LEDs are physically lit right now (goes `OFF` in Sleep). |
@@ -120,7 +119,7 @@ Every entity is optional — include only what you want exposed:
 If you use the **openHAB ESPHome binding**:
 - **Set explicit Item `Unit` metadata:** openHAB defaults `Number:Time` items to seconds (`s`), which will convert a `60` stepper press into `60 s = 1 min`. Set **Metadata → Unit** to **`min`** on `Off Timer`, **`h`** on `Filter Runtime`, and **`m²`** on `Auto Mode Room Size` (`Number:Area`).
 - **Sliders:** Set `releaseOnly: true` on `oh-slider` widgets so dragging sends one final command on release.
-- **Fan speed:** the fan entity's speed appears as a `0..4` slider/dimmer (`0` = off) — that is the control. The `Actual Fan Speed` sensor is a read-only diagnostic; changing it in openHAB does nothing. Setting a speed while in Auto/Sleep automatically switches the unit to Manual first.
+- **Fan speed as a 0..4 stepper:** the binding exposes the fan's `speed_level` channel as a Dimmer, but it sends the command value *raw* as the speed level and also accepts `DecimalType`. Link a **Number** item to the fan's `speed_level` channel and use an `oh-stepper` widget with `min=0`, `max=4`, `step=1`: you get a 0..4 stepper that both sets and shows the current speed (`0` = off). Setting a speed while in Auto/Sleep automatically switches the unit to Manual first.
 
 ---
 

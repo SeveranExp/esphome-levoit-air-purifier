@@ -83,10 +83,6 @@ sensor:
       name: "PM2.5"
     air_quality:
       name: "Air Quality Index"
-    fan_speed:
-      # Read-only diagnostic (0 = off / sleep / auto-idle). To set the speed, use the
-      # fan entity's speed (1..4) or presets (Manual/Sleep/Auto) above.
-      name: "Actual Fan Speed"
     timer_remaining:
       name: "Timer Remaining"
     filter_life:

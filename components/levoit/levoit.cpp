@@ -60,7 +60,6 @@ void Levoit::dump_config() {
 #ifdef USE_SENSOR
   LOG_SENSOR("  ", "PM2.5", this->pm25_sensor_);
   LOG_SENSOR("  ", "Air Quality Index", this->air_quality_sensor_);
-  LOG_SENSOR("  ", "Fan Speed", this->fan_speed_sensor_);
   LOG_SENSOR("  ", "Timer Remaining", this->timer_remaining_sensor_);
   LOG_SENSOR("  ", "Filter Life", this->filter_life_sensor_);
   LOG_SENSOR("  ", "Filter Runtime", this->filter_runtime_sensor_);
@@ -647,12 +646,6 @@ void Levoit::handle_status_payload_(const uint8_t *payload, size_t len) {
     }
   }
 
-  if (this->fan_speed_sensor_ != nullptr &&
-      (!this->has_published_fan_speed_ || next.actual_fan_speed != this->last_published_fan_speed_)) {
-    this->last_published_fan_speed_ = next.actual_fan_speed;
-    this->has_published_fan_speed_ = true;
-    this->fan_speed_sensor_->publish_state(static_cast<float>(next.actual_fan_speed));
-  }
 #endif
 
   // --- Switches ---
