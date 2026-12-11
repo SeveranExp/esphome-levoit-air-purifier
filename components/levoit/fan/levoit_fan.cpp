@@ -73,10 +73,9 @@ void LevoitFan::control(const fan::FanCall &call) {
       this->parent_->set_power(true);
     }
     if (std::strcmp(mode, "Manual") == 0) {
+      this->parent_->set_fan_mode(FanMode::MANUAL);
       if (call.get_speed().has_value()) {
         this->parent_->set_fan_speed(static_cast<uint8_t>(*call.get_speed()));
-      } else {
-        this->parent_->set_fan_mode(FanMode::MANUAL);
       }
     } else if (std::strcmp(mode, "Auto") == 0) {
       this->parent_->set_fan_mode(FanMode::AUTO);
@@ -91,6 +90,11 @@ void LevoitFan::control(const fan::FanCall &call) {
     ESP_LOGD(TAG, "Setting fan manual speed = %u", target_speed);
     if (currently_off) {
       this->parent_->set_power(true);
+    }
+    // The Core 400S MCU only honors the manual speed command in Manual mode;
+    // switch first when in Auto/Sleep, otherwise the speed change is ignored.
+    if (!this->parent_->has_status() || this->parent_->status().fan_mode != FanMode::MANUAL) {
+      this->parent_->set_fan_mode(FanMode::MANUAL);
     }
     this->parent_->set_fan_speed(target_speed);
     return;

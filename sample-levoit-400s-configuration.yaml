@@ -66,6 +66,7 @@ levoit:
   # filter_initial_runtime_hours: 0   # Used only on first boot when no NVS state exists
 
 fan:
+  # Single speed control: speed 1..4 (0 = off) plus Manual/Sleep/Auto presets.
   - platform: levoit
     name: "Levoit Purifier"
 
@@ -83,7 +84,9 @@ sensor:
     air_quality:
       name: "Air Quality Index"
     fan_speed:
-      name: "Fan Speed"
+      # Read-only diagnostic (0 = off / sleep / auto-idle). To set the speed, use the
+      # fan entity's speed (1..4) or presets (Manual/Sleep/Auto) above.
+      name: "Actual Fan Speed"
     timer_remaining:
       name: "Timer Remaining"
     filter_life:

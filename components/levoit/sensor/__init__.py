@@ -6,6 +6,7 @@ from esphome.const import (
     DEVICE_CLASS_AQI,
     DEVICE_CLASS_DURATION,
     DEVICE_CLASS_PM25,
+    ENTITY_CATEGORY_DIAGNOSTIC,
     ICON_BLUR,
     ICON_FAN,
     STATE_CLASS_MEASUREMENT,
@@ -46,6 +47,7 @@ CONFIG_SCHEMA = cv.Schema(
             icon=ICON_FAN,
             accuracy_decimals=0,
             state_class=STATE_CLASS_MEASUREMENT,
+            entity_category=ENTITY_CATEGORY_DIAGNOSTIC,
         ),
         cv.Optional(CONF_TIMER_REMAINING): sensor.sensor_schema(
             unit_of_measurement=UNIT_MINUTE,
